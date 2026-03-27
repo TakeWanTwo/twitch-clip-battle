@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply bg-twitch-dark text-twitch-text;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-twitch-card;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-twitch-border rounded-full;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-twitch-purple hover:bg-purple-500 text-white font-semibold px-6 py-2.5 rounded-lg transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply bg-twitch-card hover:bg-twitch-border text-twitch-text font-semibold px-6 py-2.5 rounded-lg border border-twitch-border transition-colors duration-150;
+  }
+
+  .card {
+    @apply bg-twitch-card border border-twitch-border rounded-xl p-6;
+  }
+
+  .input {
+    @apply bg-twitch-dark border border-twitch-border rounded-lg px-4 py-2.5 text-twitch-text placeholder-twitch-muted focus:outline-none focus:border-twitch-purple transition-colors w-full;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+}

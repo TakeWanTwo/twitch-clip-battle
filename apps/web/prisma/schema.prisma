@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  twitchId     String   @unique
+  displayName  String
+  profileImage String?
+  accessToken  String
+  refreshToken String
+  lobbies      Lobby[]
+  createdAt    DateTime @default(now())
+}
+
+model Lobby {
+  id               String        @id @default(cuid())
+  code             String        @unique
+  host             User          @relation(fields: [hostId], references: [id])
+  hostId           String
+  status           LobbyStatus   @default(WAITING)
+  tournamentSize   Int
+  clipsPerUser     Int           @default(2)
+  categoryFilter   String?
+  twitchCategoryId String?
+  members          LobbyMember[]
+  clips            Clip[]
+  tournament       Tournament?
+  createdAt        DateTime      @default(now())
+}
+
+model LobbyMember {
+  id             String   @id @default(cuid())
+  lobby          Lobby    @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  lobbyId        String
+  sessionId      String
+  displayName    String
+  submittedClips Clip[]
+  joinedAt       DateTime @default(now())
+
+  @@unique([lobbyId, sessionId])
+}
+
+model Clip {
+  id              String      @id @default(cuid())
+  lobby           Lobby       @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  lobbyId         String
+  submittedBy     LobbyMember @relation(fields: [submittedById], references: [id])
+  submittedById   String
+  twitchUrl       String
+  clipId          String
+  title           String
+  thumbnailUrl    String
+  duration        Float
+  broadcasterName String
+  viewCount       Int         @default(0)
+  categoryName    String?
+  isApproved      Boolean     @default(true)
+  matchesAsClip1  Match[]     @relation("clip1")
+  matchesAsClip2  Match[]     @relation("clip2")
+  wonMatches      Match[]     @relation("winner")
+  votes           Vote[]
+  submittedAt     DateTime    @default(now())
+}
+
+model Tournament {
+  id           String   @id @default(cuid())
+  lobby        Lobby    @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  lobbyId      String   @unique
+  totalRounds  Int
+  currentRound Int      @default(1)
+  winner       Clip?    @relation(fields: [winnerId], references: [id])
+  winnerId     String?
+  matches      Match[]
+  createdAt    DateTime @default(now())
+}
+
+model Match {
+  id            String      @id @default(cuid())
+  tournament    Tournament  @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournamentId  String
+  round         Int
+  matchIndex    Int
+  clip1         Clip?       @relation("clip1", fields: [clip1Id], references: [id])
+  clip1Id       String?
+  clip2         Clip?       @relation("clip2", fields: [clip2Id], references: [id])
+  clip2Id       String?
+  winner        Clip?       @relation("winner", fields: [winnerId], references: [id])
+  winnerId      String?
+  status        MatchStatus @default(PENDING)
+  votingDeadline DateTime?
+  votes         Vote[]
+  createdAt     DateTime    @default(now())
+
+  @@unique([tournamentId, round, matchIndex])
+}
+
+model Vote {
+  id             String     @id @default(cuid())
+  match          Match      @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  matchId        String
+  clip           Clip       @relation(fields: [clipId], references: [id])
+  clipId         String
+  voterSession   String
+  source         VoteSource
+  twitchUsername String?
+  createdAt      DateTime   @default(now())
+
+  @@unique([matchId, voterSession])
+}
+
+enum LobbyStatus {
+  WAITING
+  SEEDING
+  ACTIVE
+  FINISHED
+}
+
+enum MatchStatus {
+  PENDING
+  VOTING
+  FINISHED
+}
+
+enum VoteSource {
+  BROWSER
+  CHAT
+}
