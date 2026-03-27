@@ -2,6 +2,7 @@ import express from 'express'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
 import cors from 'cors'
+import crypto from 'crypto'
 import type { ServerToClientEvents, ClientToServerEvents } from '@tcb/shared'
 import { setupChatBot, joinChannel, leaveChannel } from './twurple/client'
 
@@ -24,7 +25,13 @@ app.use(express.json())
 
 function validateSecret(req: express.Request, res: express.Response): boolean {
   const secret = req.headers['x-internal-secret']
-  if (secret !== process.env.INTERNAL_SECRET) {
+  const expected = process.env.INTERNAL_SECRET ?? ''
+  const valid =
+    typeof secret === 'string' &&
+    secret.length === expected.length &&
+    expected.length > 0 &&
+    crypto.timingSafeEqual(Buffer.from(secret), Buffer.from(expected))
+  if (!valid) {
     res.status(403).json({ error: 'Forbidden' })
     return false
   }

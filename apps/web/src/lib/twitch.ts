@@ -71,10 +71,16 @@ export async function fetchTwitchClip(slug: string): Promise<TwitchClipData | nu
 }
 
 export async function getAppAccessToken(): Promise<string> {
-  const res = await fetch(
-    `https://id.twitch.tv/oauth2/token?client_id=${process.env.TWITCH_CLIENT_ID}&client_secret=${process.env.TWITCH_CLIENT_SECRET}&grant_type=client_credentials`,
-    { method: 'POST' }
-  )
+  const params = new URLSearchParams({
+    client_id: process.env.TWITCH_CLIENT_ID!,
+    client_secret: process.env.TWITCH_CLIENT_SECRET!,
+    grant_type: 'client_credentials',
+  })
+  const res = await fetch('https://id.twitch.tv/oauth2/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: params.toString(),
+  })
   const json = await res.json()
   return json.access_token
 }

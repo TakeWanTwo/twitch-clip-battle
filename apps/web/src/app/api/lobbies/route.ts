@@ -12,7 +12,7 @@ const createSchema = z.object({
 })
 
 function generateCode(): string {
-  return crypto.randomBytes(3).toString('hex').toUpperCase()
+  return crypto.randomBytes(4).toString('hex').toUpperCase()
 }
 
 export async function POST(req: NextRequest) {

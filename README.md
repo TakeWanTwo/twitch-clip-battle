@@ -1,4 +1,4 @@
-# 🏆 Twitch Clip Battle
+# Twitch Clip Battle
 
 Tournament-style Twitch clip voting app. Streamers create lobbies, viewers submit clips and vote in real-time via browser or Twitch chat (`!1` / `!2`).
 
@@ -6,10 +6,10 @@ Tournament-style Twitch clip voting app. Streamers create lobbies, viewers submi
 
 | Layer | Tech |
 |---|---|
-| Frontend + API | Next.js 14 (App Router) → Vercel |
-| Database | PostgreSQL via Supabase + Prisma |
+| Frontend + API | Next.js 14 (App Router) |
+| Database | PostgreSQL + Prisma |
 | Auth | NextAuth.js v5 (Twitch OAuth) |
-| Real-time | Socket.io → Railway |
+| Real-time | Socket.io |
 | Twitch Chat | Twurple |
 | Styling | Tailwind CSS |
 
@@ -17,8 +17,8 @@ Tournament-style Twitch clip voting app. Streamers create lobbies, viewers submi
 
 ```
 apps/
-  web/          → Next.js app (Vercel)
-  realtime/     → Socket.io + Twurple server (Railway)
+  web/          → Next.js app
+  realtime/     → Socket.io + Twurple server
 packages/
   shared/       → Shared TypeScript types + Socket.io event contracts
 ```
@@ -28,7 +28,7 @@ packages/
 ### Prerequisites
 - Node.js 20+
 - pnpm (`npm install -g pnpm`)
-- A [Supabase](https://supabase.com) project (free tier works)
+- A PostgreSQL database
 - A [Twitch Developer App](https://dev.twitch.tv/console/apps)
 
 ### Setup
@@ -60,15 +60,16 @@ The web app runs on http://localhost:3000, the realtime server on http://localho
 
 | Variable | Description |
 |---|---|
-| `DATABASE_URL` | Supabase PostgreSQL connection string |
-| `NEXTAUTH_SECRET` | Random secret (`openssl rand -base64 32`) |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `NEXTAUTH_SECRET` | Random secret — `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | App URL (`http://localhost:3000` in dev) |
 | `TWITCH_CLIENT_ID` | From dev.twitch.tv |
 | `TWITCH_CLIENT_SECRET` | From dev.twitch.tv |
-| `TWITCH_APP_ACCESS_TOKEN` | Client credentials token for Twitch API |
-| `NEXT_PUBLIC_SOCKET_URL` | Realtime server URL |
-| `INTERNAL_SECRET` | Shared secret between web + realtime |
-| `REALTIME_SERVER_URL` | Realtime server internal URL |
+| `TWITCH_APP_ACCESS_TOKEN` | App access token for Twitch Helix API |
+| `NEXT_PUBLIC_SOCKET_URL` | Public URL of the realtime server |
+| `INTERNAL_SECRET` | Shared secret between web + realtime — `openssl rand -hex 32` |
+| `REALTIME_SERVER_URL` | Internal URL of the realtime server |
+| `TOKEN_ENCRYPTION_KEY` | AES-256 key for encrypting stored OAuth tokens — `openssl rand -hex 32` |
 
 ### `apps/realtime/.env`
 
@@ -77,37 +78,54 @@ The web app runs on http://localhost:3000, the realtime server on http://localho
 | `INTERNAL_SECRET` | Same as web's `INTERNAL_SECRET` |
 | `NEXTJS_URL` | Next.js app URL |
 | `TWITCH_BOT_USERNAME` | Twitch username for the chat bot |
-| `TWITCH_BOT_ACCESS_TOKEN` | Bot's OAuth token (scope: `chat:read chat:edit`) |
-| `TWITCH_BOT_REFRESH_TOKEN` | Bot's refresh token |
+| `TWITCH_BOT_ACCESS_TOKEN` | Bot OAuth token (scope: `chat:read chat:edit`) |
+| `TWITCH_BOT_REFRESH_TOKEN` | Bot refresh token |
 | `TWITCH_CLIENT_ID` | Same Twitch app Client ID |
 | `TWITCH_CLIENT_SECRET` | Same Twitch app Client Secret |
-| `CORS_ORIGINS` | Allowed origins (your Vercel URL in prod) |
+| `CORS_ORIGINS` | Allowed origins, comma-separated (e.g. `https://yourdomain.com`) |
 
-## Deployment
+## Self-Hosting
 
-### Vercel (Web App)
+The app consists of two services that can run anywhere Node.js is supported:
 
-1. Import the repo on [vercel.com](https://vercel.com)
-2. Set root directory to `apps/web`
-3. Add all env vars from above
-4. Deploy
+### Web app (`apps/web`)
 
-### Railway (Realtime Server)
+A standard Next.js application. Build and start with:
 
-1. Create new project on [railway.app](https://railway.app)
-2. Connect GitHub repo, set root to `apps/realtime`
-3. Add all env vars from above
-4. Set `PORT=3001`
-5. Deploy
+```bash
+cd apps/web
+pnpm build
+pnpm start
+```
 
-After Railway deploy, update `NEXT_PUBLIC_SOCKET_URL` and `REALTIME_SERVER_URL` in Vercel to the Railway service URL.
+Any platform that runs Node.js works: a VPS, Docker, Fly.io, Render, etc. Set `NEXTAUTH_URL` to your public domain.
+
+### Realtime server (`apps/realtime`)
+
+A plain Node.js/Express + Socket.io server. Build and start with:
+
+```bash
+cd apps/realtime
+pnpm build
+node dist/index.js
+```
+
+Needs a publicly reachable URL so the browser can connect via WebSocket. Point `NEXT_PUBLIC_SOCKET_URL` in the web app to this URL and set `CORS_ORIGINS` to your web app's domain.
+
+### Database
+
+Any PostgreSQL instance works. Run migrations after setting `DATABASE_URL`:
+
+```bash
+cd apps/web && pnpm prisma migrate deploy
+```
 
 ## How It Works
 
 ### Flow
 
 1. **Streamer** logs in with Twitch → creates a lobby (size, clips/user limit, optional category)
-2. Lobby gets a **6-char code** (e.g. `XK9T2A`)
+2. Lobby gets an **8-char code** (e.g. `XK9T2A3F`)
 3. Streamer shares the join link in chat
 4. **Viewers** join without login, enter a display name
 5. Viewers submit Twitch clip URLs → auto-fetches title, thumbnail, category

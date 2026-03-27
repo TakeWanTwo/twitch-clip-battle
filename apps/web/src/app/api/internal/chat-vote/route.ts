@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { emitToLobby } from '@/lib/realtime'
 import { getVoteCounts } from '@/lib/tournament'
 import { z } from 'zod'
+import crypto from 'crypto'
 
 const chatVoteSchema = z.object({
   matchId: z.string(),
@@ -12,8 +13,13 @@ const chatVoteSchema = z.object({
 })
 
 export async function POST(req: NextRequest) {
-  const secret = req.headers.get('x-internal-secret')
-  if (secret !== process.env.INTERNAL_SECRET) {
+  const secret = req.headers.get('x-internal-secret') ?? ''
+  const expected = process.env.INTERNAL_SECRET ?? ''
+  const valid =
+    secret.length === expected.length &&
+    expected.length > 0 &&
+    crypto.timingSafeEqual(Buffer.from(secret), Buffer.from(expected))
+  if (!valid) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

@@ -1,6 +1,7 @@
 import NextAuth from 'next-auth'
 import type { NextAuthConfig } from 'next-auth'
 import { prisma } from './prisma'
+import { encryptToken } from './token-crypto'
 
 export const authConfig: NextAuthConfig = {
   providers: [
@@ -11,7 +12,7 @@ export const authConfig: NextAuthConfig = {
       authorization: {
         url: 'https://id.twitch.tv/oauth2/authorize',
         params: {
-          scope: 'openid user:read:email chat:read chat:edit',
+          scope: 'openid user:read:email',
           claims: JSON.stringify({ id_token: { preferred_username: null, picture: null } }),
         },
       },
@@ -38,15 +39,15 @@ export const authConfig: NextAuthConfig = {
         update: {
           displayName: user.name!,
           profileImage: user.image,
-          accessToken: account.access_token!,
-          refreshToken: account.refresh_token ?? '',
+          accessToken: encryptToken(account.access_token!),
+          refreshToken: encryptToken(account.refresh_token ?? ''),
         },
         create: {
           twitchId: user.id!,
           displayName: user.name!,
           profileImage: user.image,
-          accessToken: account.access_token!,
-          refreshToken: account.refresh_token ?? '',
+          accessToken: encryptToken(account.access_token!),
+          refreshToken: encryptToken(account.refresh_token ?? ''),
         },
       })
 
