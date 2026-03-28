@@ -7,3 +7,7 @@ dist
 *.log
 .turbo
 .DS_Store
+
+*.db
+*.db-journal
+.claude/

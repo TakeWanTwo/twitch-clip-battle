@@ -22,9 +22,9 @@ export async function POST(req: NextRequest, { params }: { params: { lobbyId: st
   }
 
   const approvedCount = lobby._count.clips
-  if (approvedCount < lobby.tournamentSize) {
+  if (approvedCount < 2) {
     return NextResponse.json(
-      { error: `Need ${lobby.tournamentSize} approved clips, have ${approvedCount}` },
+      { error: 'Mindestens 2 Clips benötigt' },
       { status: 400 }
     )
   }

@@ -1,41 +1,24 @@
 import NextAuth from 'next-auth'
 import type { NextAuthConfig } from 'next-auth'
+import Twitch from 'next-auth/providers/twitch'
 import { prisma } from './prisma'
 import { encryptToken } from './token-crypto'
 
 export const authConfig: NextAuthConfig = {
   providers: [
-    {
-      id: 'twitch',
-      name: 'Twitch',
-      type: 'oauth',
-      authorization: {
-        url: 'https://id.twitch.tv/oauth2/authorize',
-        params: {
-          scope: 'openid user:read:email',
-          claims: JSON.stringify({ id_token: { preferred_username: null, picture: null } }),
-        },
-      },
-      token: 'https://id.twitch.tv/oauth2/token',
-      userinfo: 'https://id.twitch.tv/oauth2/userinfo',
+    Twitch({
       clientId: process.env.TWITCH_CLIENT_ID,
       clientSecret: process.env.TWITCH_CLIENT_SECRET,
-      profile(profile) {
-        return {
-          id: profile.sub,
-          name: profile.preferred_username,
-          email: profile.email,
-          image: profile.picture,
-        }
-      },
-    },
+    }),
   ],
   callbacks: {
     async signIn({ user, account }) {
       if (!account || account.provider !== 'twitch') return false
 
+      const twitchId = account.providerAccountId
+
       await prisma.user.upsert({
-        where: { twitchId: user.id! },
+        where: { twitchId },
         update: {
           displayName: user.name!,
           profileImage: user.image,
@@ -43,7 +26,7 @@ export const authConfig: NextAuthConfig = {
           refreshToken: encryptToken(account.refresh_token ?? ''),
         },
         create: {
-          twitchId: user.id!,
+          twitchId,
           displayName: user.name!,
           profileImage: user.image,
           accessToken: encryptToken(account.access_token!),
@@ -66,10 +49,10 @@ export const authConfig: NextAuthConfig = {
       }
       return session
     },
-    async jwt({ token, account, user }) {
+    async jwt({ token, account }) {
       if (account) {
         token.accessToken = account.access_token
-        token.sub = user.id
+        token.sub = account.providerAccountId
       }
       return token
     },

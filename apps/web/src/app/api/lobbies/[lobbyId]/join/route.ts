@@ -6,6 +6,7 @@ import crypto from 'crypto'
 
 const joinSchema = z.object({
   displayName: z.string().min(1).max(32),
+  sessionId: z.string().uuid().optional(),
 })
 
 export async function POST(req: NextRequest, { params }: { params: { lobbyId: string } }) {
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: { lobbyId: st
   if (!lobby) return NextResponse.json({ error: 'Lobby not found' }, { status: 404 })
   if (lobby.status === 'FINISHED') return NextResponse.json({ error: 'Lobby has ended' }, { status: 400 })
 
-  const sessionId = crypto.randomUUID()
+  const sessionId = parsed.data.sessionId ?? crypto.randomUUID()
 
   const member = await prisma.lobbyMember.upsert({
     where: { lobbyId_sessionId: { lobbyId: lobby.id, sessionId } },

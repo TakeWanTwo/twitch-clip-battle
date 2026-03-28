@@ -9,6 +9,7 @@ export interface ServerToClientEvents {
   'match:started': (data: { match: MatchState }) => void
   'vote:updated': (data: { matchId: string } & VoteCounts) => void
   'match:finished': (data: { matchId: string; winnerId: string; finalCounts: VoteCounts }) => void
+  'match:coinflip': (data: { matchId: string; winnerId: string }) => void
   'tournament:finished': (data: { winnerId: string; clip: ClipSummary }) => void
 }
 

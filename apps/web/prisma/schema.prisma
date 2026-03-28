@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 model User {
@@ -23,11 +23,15 @@ model Lobby {
   code             String        @unique
   host             User          @relation(fields: [hostId], references: [id])
   hostId           String
-  status           LobbyStatus   @default(WAITING)
+  status           String        @default("WAITING")
   tournamentSize   Int
   clipsPerUser     Int           @default(2)
   categoryFilter   String?
   twitchCategoryId String?
+  votingDuration   Int       @default(90)
+  allowedChannels  String    @default("")
+  clipCreatedAfter  DateTime?
+  clipCreatedBefore DateTime?
   members          LobbyMember[]
   clips            Clip[]
   tournament       Tournament?
@@ -61,11 +65,13 @@ model Clip {
   viewCount       Int         @default(0)
   categoryName    String?
   isApproved      Boolean     @default(true)
-  matchesAsClip1  Match[]     @relation("clip1")
-  matchesAsClip2  Match[]     @relation("clip2")
-  wonMatches      Match[]     @relation("winner")
+  matchesAsClip1  Match[]      @relation("clip1")
+  matchesAsClip2  Match[]      @relation("clip2")
+  wonMatches      Match[]      @relation("winner")
+  wonTournaments  Tournament[] @relation("TournamentWinner")
   votes           Vote[]
   submittedAt     DateTime    @default(now())
+  clipCreatedAt DateTime?
 }
 
 model Tournament {
@@ -74,7 +80,7 @@ model Tournament {
   lobbyId      String   @unique
   totalRounds  Int
   currentRound Int      @default(1)
-  winner       Clip?    @relation(fields: [winnerId], references: [id])
+  winner       Clip?    @relation("TournamentWinner", fields: [winnerId], references: [id])
   winnerId     String?
   matches      Match[]
   createdAt    DateTime @default(now())
@@ -92,7 +98,7 @@ model Match {
   clip2Id       String?
   winner        Clip?       @relation("winner", fields: [winnerId], references: [id])
   winnerId      String?
-  status        MatchStatus @default(PENDING)
+  status        String      @default("PENDING")
   votingDeadline DateTime?
   votes         Vote[]
   createdAt     DateTime    @default(now())
@@ -107,27 +113,10 @@ model Vote {
   clip           Clip       @relation(fields: [clipId], references: [id])
   clipId         String
   voterSession   String
-  source         VoteSource
+  source         String
   twitchUsername String?
   createdAt      DateTime   @default(now())
 
   @@unique([matchId, voterSession])
 }
 
-enum LobbyStatus {
-  WAITING
-  SEEDING
-  ACTIVE
-  FINISHED
-}
-
-enum MatchStatus {
-  PENDING
-  VOTING
-  FINISHED
-}
-
-enum VoteSource {
-  BROWSER
-  CHAT
-}

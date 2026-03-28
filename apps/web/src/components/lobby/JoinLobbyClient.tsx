@@ -27,10 +27,14 @@ export default function JoinLobbyClient({ lobby }: { lobby: LobbyInfo }) {
     setError('')
 
     try {
+      const existingSession = localStorage.getItem('tcb_session')
+      const existingLobby = localStorage.getItem('tcb_lobby_id')
+      const sessionId = existingLobby === lobby.id ? existingSession : null
+
       const res = await fetch(`/api/lobbies/${lobby.id}/join`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayName: name.trim() }),
+        body: JSON.stringify({ displayName: name.trim(), ...(sessionId ? { sessionId } : {}) }),
       })
 
       const data = await res.json()

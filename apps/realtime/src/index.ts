@@ -56,15 +56,17 @@ app.post('/internal/emit', (req, res) => {
 app.post('/internal/join-channel', async (req, res) => {
   if (!validateSecret(req, res)) return
 
-  const { channel, lobbyCode, matchId, clip1Id, clip2Id } = req.body as {
+  const { channel, lobbyCode, matchId, clip1Id, clip2Id, accessToken, refreshToken } = req.body as {
     channel: string
     lobbyCode: string
     matchId: string
     clip1Id: string
     clip2Id: string
+    accessToken: string
+    refreshToken: string
   }
 
-  await joinChannel(channel, lobbyCode, matchId, clip1Id, clip2Id)
+  await joinChannel(channel, lobbyCode, matchId, clip1Id, clip2Id, { accessToken, refreshToken })
   res.json({ ok: true })
 })
 

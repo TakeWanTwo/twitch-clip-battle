@@ -42,23 +42,20 @@ export default async function HostLobbyPage({ params }: { params: { lobbyId: str
         <Link href="/dashboard" className="text-twitch-muted hover:text-twitch-text text-sm">
           ← Dashboard
         </Link>
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-3xl font-black text-twitch-purple">{lobby.code}</span>
-          <span
-            className={`badge ${
-              lobby.status === 'ACTIVE'
-                ? 'bg-green-500/20 text-green-400'
-                : lobby.status === 'FINISHED'
-                ? 'bg-gray-500/20 text-gray-400'
-                : 'bg-yellow-500/20 text-yellow-400'
-            }`}
-          >
-            {lobby.status}
-          </span>
-        </div>
+        <span
+          className={`badge ${
+            lobby.status === 'ACTIVE'
+              ? 'bg-green-500/20 text-green-400'
+              : lobby.status === 'FINISHED'
+              ? 'bg-gray-500/20 text-gray-400'
+              : 'bg-yellow-500/20 text-yellow-400'
+          }`}
+        >
+          {lobby.status}
+        </span>
       </div>
 
-      <HostControlPanel lobby={lobby as never} joinUrl={joinUrl} />
+      <HostControlPanel lobby={lobby as never} joinUrl={joinUrl} hostDisplayName={dbUser!.displayName} />
     </main>
   )
 }

@@ -8,6 +8,10 @@ export async function POST(req: NextRequest, { params }: { params: { lobbyId: st
   const session = await auth()
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  const body = await req.json().catch(() => ({}))
+  const { winnerId } = body
+  if (!winnerId) return NextResponse.json({ error: 'winnerId required' }, { status: 400 })
+
   const lobby = await prisma.lobby.findUnique({
     where: { id: params.lobbyId },
     include: { tournament: true },
@@ -19,13 +23,16 @@ export async function POST(req: NextRequest, { params }: { params: { lobbyId: st
 
   if (!lobby.tournament) return NextResponse.json({ error: 'No tournament' }, { status: 400 })
 
-  // Find current VOTING match
   const currentMatch = await prisma.match.findFirst({
     where: { tournamentId: lobby.tournament.id, status: 'VOTING' },
     include: { votes: true, clip1: true, clip2: true },
   })
 
   if (!currentMatch) return NextResponse.json({ error: 'No active match' }, { status: 400 })
+
+  if (winnerId !== currentMatch.clip1Id && winnerId !== currentMatch.clip2Id) {
+    return NextResponse.json({ error: 'Invalid winnerId' }, { status: 400 })
+  }
 
   const finalCounts = getVoteCounts(
     currentMatch.votes,
@@ -35,11 +42,11 @@ export async function POST(req: NextRequest, { params }: { params: { lobbyId: st
 
   await emitToLobby(lobby.code, 'match:finished', {
     matchId: currentMatch.id,
-    winnerId: finalCounts.clip2Votes > finalCounts.clip1Votes ? currentMatch.clip2Id! : currentMatch.clip1Id!,
+    winnerId,
     finalCounts,
   })
 
-  const result = await advanceTournament(currentMatch.id)
+  const result = await advanceTournament(currentMatch.id, winnerId)
 
   if (result.done) {
     const winner = await prisma.clip.findUnique({ where: { id: result.winnerId! } })

@@ -20,15 +20,19 @@ export default async function DashboardPage() {
   return (
     <main className="min-h-screen px-4 py-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-3">
-          {dbUser.profileImage && (
+        <Link href="/profile" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+          {dbUser.profileImage ? (
             <img src={dbUser.profileImage} alt="" className="w-10 h-10 rounded-full" />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-twitch-purple/20 flex items-center justify-center text-twitch-purple font-bold">
+              {dbUser.displayName.charAt(0).toUpperCase()}
+            </div>
           )}
           <div>
-            <p className="text-twitch-muted text-sm">Willkommen zurück,</p>
-            <h1 className="text-2xl font-black">{dbUser.displayName}</h1>
+            <p className="text-twitch-muted text-xs">Profil & Einstellungen</p>
+            <h1 className="text-xl font-black">{dbUser.displayName}</h1>
           </div>
-        </div>
+        </Link>
         <Link href="/" className="text-twitch-muted hover:text-twitch-text text-sm">
           Startseite
         </Link>
@@ -78,6 +82,7 @@ export default async function DashboardPage() {
           </div>
         </div>
       )}
+
     </main>
   )
 }

@@ -18,7 +18,10 @@ export async function seedTournament(lobbyId: string) {
   if (!lobby) throw new Error('Lobby not found')
 
   const clips = shuffle(lobby.clips)
-  const size = lobby.tournamentSize
+  // Use next power of 2 >= clip count, capped at lobby.tournamentSize
+  const clipCount = clips.length
+  const nextPow2 = Math.pow(2, Math.ceil(Math.log2(Math.max(clipCount, 2))))
+  const size = Math.min(nextPow2, lobby.tournamentSize)
   const totalRounds = Math.log2(size)
 
   const tournament = await prisma.tournament.create({
@@ -44,10 +47,9 @@ export async function seedTournament(lobbyId: string) {
             tournamentId: tournament.id,
             round,
             matchIndex: idx,
-            status: isRound1 && idx === 0 ? 'VOTING' : 'PENDING',
+            status: 'PENDING',
             clip1Id: clip1?.id ?? null,
             clip2Id: clip2?.id ?? null,
-            votingDeadline: isRound1 && idx === 0 ? new Date(Date.now() + 90_000) : null,
           },
         })
       )
@@ -56,15 +58,10 @@ export async function seedTournament(lobbyId: string) {
 
   await Promise.all(matchCreates)
 
-  await prisma.lobby.update({
-    where: { id: lobbyId },
-    status: 'ACTIVE',
-  } as never)
-
   return tournament
 }
 
-export async function advanceTournament(matchId: string) {
+export async function advanceTournament(matchId: string, winnerId: string) {
   const match = await prisma.match.findUnique({
     where: { id: matchId },
     include: {
@@ -74,13 +71,6 @@ export async function advanceTournament(matchId: string) {
   })
 
   if (!match || match.status !== 'VOTING') throw new Error('Match not in voting state')
-
-  // Count votes
-  const clip1Votes = match.votes.filter((v) => v.clipId === match.clip1Id).length
-  const clip2Votes = match.votes.filter((v) => v.clipId === match.clip2Id).length
-
-  // Determine winner (tie → clip1 wins)
-  const winnerId = clip2Votes > clip1Votes ? match.clip2Id! : match.clip1Id!
 
   await prisma.match.update({
     where: { id: matchId },
@@ -137,10 +127,7 @@ export async function advanceTournament(matchId: string) {
     // Still matches in this round
     await prisma.match.update({
       where: { id: nextPending.id },
-      data: {
-        status: 'VOTING',
-        votingDeadline: new Date(Date.now() + 90_000),
-      },
+      data: { status: 'PENDING' },
     })
     await prisma.tournament.update({
       where: { id: tournament.id },
@@ -162,10 +149,7 @@ export async function advanceTournament(matchId: string) {
   if (firstNextRound) {
     await prisma.match.update({
       where: { id: firstNextRound.id },
-      data: {
-        status: 'VOTING',
-        votingDeadline: new Date(Date.now() + 90_000),
-      },
+      data: { status: 'PENDING' },
     })
     await prisma.tournament.update({
       where: { id: tournament.id },
